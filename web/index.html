@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="1920–30년대 한국 소설로 직접 학습시킨 작은 GPT. 브라우저에서 한 글자씩 글을 쓰고, 확률과 어텐션을 보여 준다."
+    />
+    <meta name="theme-color" content="#ffffff" />
+    <title>mini·gpt — 글자를 짓는 작은 모델</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      try {
+        var theme = localStorage.getItem("mini-gpt-theme");
+        if (theme !== "dark") theme = "light";
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {
+        document.documentElement.dataset.theme = "light";
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

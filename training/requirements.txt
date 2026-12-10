@@ -1,0 +1,10 @@
+# torch는 환경에 맞게 따로 설치한다.
+# CPU: pip install torch --index-url https://download.pytorch.org/whl/cpu
+# Colab/GPU에는 이미 설치되어 있다.
+numpy
+mwparserfromhell
+onnx>=1.16
+onnxruntime
+onnxconverter-common
+matplotlib
+pytest

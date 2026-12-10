@@ -1,0 +1,69 @@
+/* Geist 역할 이름. 라이트 기본, data-theme="dark" 에서 다시 잡는다. */
+
+:root {
+  color-scheme: light;
+  --bg-1: #ffffff;
+  --bg-2: #fafafa;
+  --surface-1: #ffffff;
+  --surface-hover: #f5f5f5;
+  --border-1: #ebebeb;
+  --border-2: #d4d4d4;
+  --text-1: #171717;
+  --text-2: #4d4d4d;
+  --text-3: #6b6b6b;
+  --accent: #4f5bd5;
+  --accent-contrast: #ffffff;
+  --accent-soft: #eef0fc;
+  --heat-0: #f4f5fb;
+  --heat-1: #e1e4f8;
+  --heat-2: #b9c0f0;
+  --heat-3: #8792e4;
+  --heat-4: #5a66d6;
+  --heat-5: #333fb0;
+  --success: #1f9d61;
+  --warning: #d97706;
+  --bar: #141516;
+  --shadow: rgba(23, 23, 23, 0.06);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --font-sans: "Pretendard Variable", "Pretendard", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --page: 1200px;
+  --header: 56px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-pill: 999px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-1: #08090a;
+  --bg-2: #0f1011;
+  --surface-1: #141516;
+  --surface-hover: #1c1d1f;
+  --border-1: #23252a;
+  --border-2: #34363c;
+  --text-1: #f7f8f8;
+  --text-2: #b4b8c0;
+  --text-3: #a4a8b0;
+  --accent: #7c86f0;
+  --accent-contrast: #08090a;
+  --accent-soft: #1b1e3a;
+  --heat-0: #17192a;
+  --heat-1: #242848;
+  --heat-2: #3a4480;
+  --heat-3: #5c68c4;
+  --heat-4: #8b96f0;
+  --heat-5: #d5daff;
+  --success: #3dcc8a;
+  --warning: #f5b14a;
+  --bar: #f7f8f8;
+  --shadow: rgba(0, 0, 0, 0.35);
+}
+
+@font-face {
+  font-family: "Pretendard Variable";
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url("../assets/fonts/PretendardVariable.woff2") format("woff2");
+}

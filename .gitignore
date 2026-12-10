@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.pt
+*.onnx.data
+
+# 원문 덤프와 API 원본은 커밋하지 않는다.
+training/data/raw/
+training/data/dumps/
+*.xml
+*.xml.bz2
+training/runs/
+
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+web/blob-report/
+web/public/ort/*.wasm
+web/public/ort/*.mjs
+
+.DS_Store
+.env
+.env.*
+!.env.example

@@ -1,0 +1,48 @@
+{
+  "name": "small-char",
+  "n_layer": 6,
+  "n_head": 6,
+  "n_embd": 288,
+  "block_size": 256,
+  "vocab_size": 2000,
+  "n_params": 6644736,
+  "dtype": "float16",
+  "onnx_bytes": 14605165,
+  "fp16_logit_abs_err": 0.005846977233886719,
+  "best_val_loss": 3.0189184844493866,
+  "seconds": 1176.2522683143616,
+  "device": "cpu",
+  "schedule": "cpu-short",
+  "train": {
+    "batch_size": 8,
+    "max_iters": 3000,
+    "dropout": 0.1,
+    "learning_rate": 0.001,
+    "min_lr": 0.0001,
+    "warmup_iters": 100,
+    "weight_decay": 0.1,
+    "seed": 1337,
+    "eval_interval": 100
+  },
+  "corpus": {
+    "works": 270,
+    "rejected": 0,
+    "train_works": 243,
+    "val_works": 27,
+    "train_chars": 3847235,
+    "val_chars": 608965,
+    "authors": [
+      "강경애",
+      "김동인",
+      "김유정",
+      "나도향",
+      "이광수",
+      "이인직",
+      "이해조",
+      "이효석",
+      "채만식",
+      "최서해",
+      "현진건"
+    ]
+  }
+}
