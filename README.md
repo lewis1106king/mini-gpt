@@ -20,17 +20,17 @@
 
 ## 결과
 
-이 저장소에 들어 있는 가중치는 **같은 구조의 짧은 CPU 학습**이다. 배치 64·5,000스텝의 본 학습은 [Colab 노트북](training/notebooks/train_colab.ipynb)으로 돌리고, 나온 파일로 `web/public/models/`를 바꾸면 된다.
+가중치는 이 저장소의 CPU에서 학습한 것이다. 배치는 8, 스레드는 4, BF16이다. 34,000스텝 가운데 검증 손실이 가장 낮은 지점은 25,000스텝이다. 더 큰 배치의 5,000스텝 일정은 [Colab 노트북](training/notebooks/train_colab.ipynb)에 그대로 있다.
 
 | 모델 | 파라미터 | 토크나이저 | 코퍼스 | 학습 | 최저 검증 손실 | 브라우저 | 파일 |
 |---|---|---|---|---|---|---|---|
-| Small-char | 6,644,736 | 글자, 어휘 2,000 | 소설 270편, 약 446만 자 | CPU 4스레드, 배치 8, 3,000스텝, 19분 36초 | **3.019** | 약 6–7자/초 | fp16 14.6MB |
+| Small-char | 6,550,272 | 글자, 어휘 1,672 | 소설 270편, 약 445만 자 | CPU 4스레드, BF16, 배치 8, 34,000스텝, 3시간 16분 | **2.480** | 약 6–7자/초 | fp16 14.2MB |
 
-균등 분포의 손실은 ln(2000) ≈ 7.60이다. 검증 손실은 거기서 3.02까지 내려왔고, 학습 손실과는 0.2 안팎만 벌어져 있다. 맞춤법과 띄어쓰기가 문장 전체를 받치는 수준은 아니고, 조사·어미·자주 나오는 명사가 붙는 단계다. 손실 곡선은 아래와 같다.
+균등 분포의 손실은 ln(1672) ≈ 7.42다. 검증 손실은 2.48까지 내려왔고, 그 근처에서 더 이상 잘 내려가지 않았다. 학습 손실은 2.0 안팎이다. 문장은 근대 소설 투로 이어지지만, 같은 말이 반복되거나 이야기가 갑자기 꺾이기도 한다. 가나와 드문 기호는 본문에서 뺐고, 한자는 40회 이상 나온 것만 어휘에 남겼다.
 
 ![학습 손실과 검증 손실](docs/assets/loss.png)
 
-fp32 ONNX와 PyTorch 로짓의 최대 절대 오차는 4.3e-6이다. fp16으로 바꾼 뒤 로짓 오차는 5.8e-3이다. 브라우저 첫 로딩은 모델 14.6MB와 WASM 런타임 약 15MB를 합쳐 30MB 근처다. 목표였던 25MB보다는 크다. 지금 ONNX Runtime Web은 단일 스레드로도 쓰는 15MB WASM 하나만 제공한다.
+fp32 ONNX와 PyTorch 로짓의 최대 절대 오차는 7.6e-6이다. fp16으로 바꾼 뒤 로짓 오차는 6.1e-3이다. 브라우저 첫 로딩은 모델 14.2MB와 WASM 런타임 약 15MB를 합쳐 30MB 근처다. 목표였던 25MB보다는 크다. 지금 ONNX Runtime Web은 단일 스레드로도 쓰는 15MB WASM 하나만 제공한다.
 
 ## 같은 프롬프트, 다른 스텝
 
@@ -38,15 +38,17 @@ fp32 ONNX와 PyTorch 로짓의 최대 절대 오차는 4.3e-6이다. fp16으로 
 
 **0스텝.** 글자를 고르는 법이 없다.
 
-> 나는 어릴 적에理寒통…렘○플쾌蘇支力쥬東聖ね뜸괴事렴義허可룰춧쉬끈…
+> 나는 어릴 적에읊틀텅넝승벳팎팎쨩흰땡쬐삿굳뱄춧잤트왓넙꽝텅깎짚…
 
-**800스텝.** 한글과 조사가 붙기 시작한다.
+**8,000스텝.** 문장과 조사가 붙는다.
 
-> 나는 어릴 적에는 안에 안한 다지 아기저 일도 한 고, 동생각을 기는 이 동이나 무 대로 것이 생각하였지…
+> 나는 어릴 적에는 이런다. 나는 그래 그때로 나의 눈에는 이 말을 들은 후에 그의 가슴에 수심이 들린 것을 보였다.
 
-**3,000스텝.** 문장 끝과 접속이 보인다. 이야기는 아직 이어지지 않는다.
+**34,000스텝.** 대화와 문장 끝이 보인다. 뜻은 아직 곧게 이어지지 않는다.
 
-> 나는 어릴 적에는 거절을 한 체 전 사람은 같은 다 하고 자기의 기회를 이 이 시작하는 것이었다. 그것을 여자는 나를 바 아니요, 어떤 일어나 아니요, 그러나
+> 나는 어릴 적에는 이런 말이 없다. 그러나 이번 일을 해결할 것이다. 자기의 성숙에 대하여는 다시 나지 못한 정서를 내어 주기 위해서였다.
+>
+> 『어제 이 일을 이렇게 보시오? 오늘 저녁에 무슨 일을 당하여 주시오?』
 
 사이트에서 온도를 낮추면 막대가 가장 높은 글자로 모이고, 글자를 누르면 그 시점의 확률과 어텐션으로 돌아간다.
 
@@ -69,7 +71,7 @@ flowchart TD
 | 층 / 헤드 / 차원 / 문맥 | 6 / 6 / 288 / 256 |
 | 어텐션 | 학습은 SDPA, 내보내기는 `softmax(QKᵀ/√d + 마스크)` |
 | 출력 | `logits`, `attn_0` … `attn_5` |
-| 드롭아웃 | 이 체크포인트 0.1. 본 학습 설정은 0.2 |
+| 드롭아웃 | 0.1 |
 | 옵티마이저 | AdamW, β 0.9 / 0.99, weight decay 0.1, 코사인 1e-3 → 1e-4 |
 | 시드 | 1337 |
 
@@ -119,7 +121,7 @@ Colab T4에서는 `training/notebooks/train_colab.ipynb`를 연다. 받은 `mini
 | 이해조 | 1927 | 5 |
 | 이인직 | 1916 | 1 |
 
-정제 뒤 학습 243편, 검증 27편. 같은 작품이 양쪽에 들어가지 않는다. 사망 연도는 널리 알려진 전기 연도이고, 목록은 `sources.csv`로 다시 확인할 수 있다. 자세한 조건은 [DATA_LICENSE.md](DATA_LICENSE.md).
+정제 뒤 학습 243편, 검증 27편. 같은 작품이 양쪽에 들어가지 않는다. 사망 연도는 2026-12-10에 위키문헌 저자 문서의 「사망 연도」와 맞춰 보았고, 열한 명 모두 표와 같다. 자세한 조건은 [DATA_LICENSE.md](DATA_LICENSE.md).
 
 코드는 [MIT](LICENSE)다. 코드 라이선스가 코퍼스까지 덮지는 않는다.
 
@@ -164,8 +166,8 @@ docs/         설계, 디자인 메모, 스크린샷, GIF
 
 ## English summary
 
-mini-gpt is a character-level GPT-2-style decoder (6 layers, 6 heads, 288 dimensions, context 256, 6.64M parameters) trained from scratch on 270 public-domain Korean novels from Korean Wikisource. The original texts are in the public domain; Wikisource’s editorial layer is CC BY-SA 4.0. The browser demo runs a 14.6MB fp16 ONNX model with ONNX Runtime Web, single-thread WASM, and shows next-character probabilities and per-layer attention while the text is generated.
+mini-gpt is a character-level GPT-2-style decoder (6 layers, 6 heads, 288 dimensions, context 256, 6.55M parameters, vocabulary 1,672) trained from scratch on 270 public-domain Korean novels from Korean Wikisource. Kana and rare symbols were removed; only hanja that appear at least 40 times stay in the vocabulary. The original texts are in the public domain; Wikisource’s editorial layer is CC BY-SA 4.0. Author death years were checked against the Wikisource author pages on 2026-12-10.
 
-The checkpoint in this repo is a 3,000-step CPU run (batch 8, 19.6 minutes). Best validation loss is 3.019, down from a uniform baseline of about 7.60. A Colab notebook trains the full 5,000-step schedule. Code is MIT. There is no server and no API key.
+The browser demo runs a 14.2MB fp16 ONNX model with ONNX Runtime Web, single-thread WASM, and shows next-character probabilities and per-layer attention. This checkpoint is 34,000 steps on CPU (batch 8, bfloat16, about 3 hours 16 minutes). Best validation loss is 2.480 at step 25,000. Code is MIT. There is no server and no API key.
 
 Live demo: https://lewis1106king.github.io/mini-gpt/

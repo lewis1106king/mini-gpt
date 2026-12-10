@@ -10,6 +10,7 @@ import argparse
 import csv
 import json
 import math
+import os
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -101,13 +102,19 @@ def configure_optimizers(model: GPT, weight_decay: float, lr: float, betas):
 def main() -> None:
     parser = argparse.ArgumentParser(description="미니 GPT 학습")
     parser.add_argument("--config", default="configs/small_char.py")
+    parser.add_argument("--resume", default="", help="이어서 학습할 ckpt_best.pt")
     args = parser.parse_args()
     cfg = load_config(args.config)
 
     torch.manual_seed(cfg.seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    amp = device == "cuda" and torch.cuda.is_bf16_supported()
-    torch.set_num_threads(max(1, torch.get_num_threads()))
+    threads = int(os.environ.get("OMP_NUM_THREADS", os.cpu_count() or 1))
+    torch.set_num_threads(max(1, threads))
+    if device == "cuda":
+        amp = bool(getattr(cfg, "bf16", True)) and torch.cuda.is_bf16_supported()
+    else:
+        # AVX-512 BF16에서 fp32보다 빠르다. 없는 CPU는 configs에서 bf16=False.
+        amp = bool(getattr(cfg, "bf16", False))
 
     train_path = ROOT / cfg.train_path
     val_path = ROOT / cfg.val_path
@@ -136,22 +143,37 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     tokenizer.save(out_dir / "vocab.json")
 
-    log_path = out_dir / "log.csv"
-    with log_path.open("w", encoding="utf-8", newline="") as handle:
-        csv.writer(handle).writerow(["iter", "train_loss", "val_loss", "lr", "seconds"])
-
-    samples: list[dict] = []
+    start_iter = 0
     best_val = float("inf")
+    if args.resume:
+        resumed = torch.load(ROOT / args.resume, map_location=device, weights_only=False)
+        model.load_state_dict(resumed["model"])
+        start_iter = int(resumed["iter"])
+        best_val = float(resumed.get("val_loss", best_val))
+        print(f"resume iter {start_iter} best val {best_val:.4f}", flush=True)
+
+    log_path = out_dir / "log.csv"
+    if start_iter == 0 or not log_path.exists():
+        with log_path.open("w", encoding="utf-8", newline="") as handle:
+            csv.writer(handle).writerow(["iter", "train_loss", "val_loss", "lr", "seconds"])
+
+    samples_path = out_dir / "samples.json"
+    samples: list[dict] = []
+    if start_iter and samples_path.exists():
+        samples = json.loads(samples_path.read_text(encoding="utf-8"))
     stale = 0
     started = time.time()
     running_loss = 0.0
     running_n = 0
-    print(f"device {device} amp {amp} params {model.num_parameters():,} vocab {len(tokenizer)} tokens {train_ids.numel():,}")
+    print(
+        f"device {device} amp {amp} threads {torch.get_num_threads()} params {model.num_parameters():,} vocab {len(tokenizer)} tokens {train_ids.numel():,}",
+        flush=True,
+    )
 
-    if 0 in set(cfg.sample_iters):
+    if start_iter == 0 and 0 in set(cfg.sample_iters):
         write_samples(model, tokenizer, cfg, device, 0, samples)
 
-    for it in range(cfg.max_iters):
+    for it in range(start_iter, cfg.max_iters):
         lr = cosine_lr(it, cfg)
         for group in optimizer.param_groups:
             group["lr"] = lr
@@ -174,7 +196,7 @@ def main() -> None:
                 losses = estimate_loss(model, train_ids, val_ids, cfg, device, amp)
                 train_loss = losses["train"]
                 val_loss = losses["val"]
-                print(f"iter {step} train {train_loss:.4f} val {val_loss:.4f} lr {lr:.6f}")
+                print(f"iter {step} train {train_loss:.4f} val {val_loss:.4f} lr {lr:.6f}", flush=True)
                 if val_loss < best_val:
                     best_val = val_loss
                     stale = 0
@@ -191,7 +213,7 @@ def main() -> None:
                 else:
                     stale += 1
             else:
-                print(f"iter {step} train {train_loss:.4f} lr {lr:.6f}")
+                print(f"iter {step} train {train_loss:.4f} lr {lr:.6f}", flush=True)
             with log_path.open("a", encoding="utf-8", newline="") as handle:
                 csv.writer(handle).writerow([step, f"{train_loss:.6f}", val_loss if val_loss == "" else f"{val_loss:.6f}", f"{lr:.8f}", f"{time.time() - started:.1f}"])
             running_loss = 0.0

@@ -3,8 +3,8 @@
   "rejected": 0,
   "train_works": 243,
   "val_works": 27,
-  "train_chars": 3847235,
-  "val_chars": 608965,
+  "train_chars": 3843212,
+  "val_chars": 608396,
   "authors": [
     "강경애",
     "김동인",

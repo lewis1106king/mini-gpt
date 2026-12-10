@@ -14,12 +14,19 @@ UNK = "<unk>"
 EOT = "<|endoftext|>"
 
 
-def _keep_char(ch: str) -> bool:
-    """히라가나·가타카나는 어휘에서 뺀다. 원문의 한자는 남긴다."""
+def _blocked(ch: str) -> bool:
     code = ord(ch)
-    if 0x3040 <= code <= 0x30FF or 0x31F0 <= code <= 0x31FF:
-        return False
-    return True
+    return 0x3040 <= code <= 0x30FF or 0x31F0 <= code <= 0x31FF or 0x0400 <= code <= 0x052F
+
+
+def _min_count_for(ch: str, base: int) -> int:
+    """한자는 자주 나오는 것만 어휘에 둔다. 드문 한자·기호는 <unk>."""
+    code = ord(ch)
+    if 0x4E00 <= code <= 0x9FFF or 0x3400 <= code <= 0x4DBF or 0xF900 <= code <= 0xFAFF:
+        return max(base, 40)
+    if 0xAC00 <= code <= 0xD7A3 or ch in " \n":
+        return base
+    return max(base, 8)
 
 
 class CharTokenizer:
@@ -40,9 +47,9 @@ class CharTokenizer:
         if vocab_size < 3:
             raise ValueError("vocab_size는 특수 토큰을 포함해 3 이상")
         body = text.replace(EOT, "")
-        counts = Counter(ch for ch in body if ch != "\r" and _keep_char(ch))
+        counts = Counter(ch for ch in body if ch != "\r")
         ranked = sorted(
-            ((ch, n) for ch, n in counts.items() if n >= min_count),
+            ((ch, n) for ch, n in counts.items() if not _blocked(ch) and n >= _min_count_for(ch, min_count)),
             key=lambda item: (-item[1], item[0]),
         )
         keep = [ch for ch, _ in ranked[: vocab_size - 2]]

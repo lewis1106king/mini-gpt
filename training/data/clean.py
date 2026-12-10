@@ -27,6 +27,28 @@ _BLANK_RE = re.compile(r"\n{3,}")
 _DROP_LINK_PREFIXES = ("저자:", "위키문헌:", "틀:", "분류:", "파일:", "File:", "Image:")
 
 
+def keep_in_corpus(ch: str) -> bool:
+    """본문에 남길 글자. 가나·키릴·상자 그림·이모지는 지운다. 한자는 남긴다."""
+    if ch in "\n\t ":
+        return True
+    o = ord(ch)
+    if 0xAC00 <= o <= 0xD7A3:
+        return True
+    if 0x4E00 <= o <= 0x9FFF or 0x3400 <= o <= 0x4DBF or 0xF900 <= o <= 0xFAFF:
+        return True
+    if 0x3040 <= o <= 0x30FF or 0x31F0 <= o <= 0x31FF or 0x0400 <= o <= 0x052F:
+        return False
+    if o < 127:
+        return ch.isprintable()
+    if ch in "·…―—–「」『』〈〉《》“”‘’、。・～〜•":
+        return True
+    if 0x2010 <= o <= 0x2027 or 0x2030 <= o <= 0x205E:
+        return True
+    if 0x3000 <= o <= 0x303F or 0xFF00 <= o <= 0xFFEF:
+        return True
+    return False
+
+
 def _is_jamo(ch: str) -> bool:
     o = ord(ch)
     return (
@@ -90,7 +112,7 @@ def clean_wikitext(raw: str) -> str:
             continue
         kept.append(line)
     text = "\n".join(kept)
-    text = "".join(ch for ch in text if ch == "\n" or (ch >= " " and not _is_jamo(ch)))
+    text = "".join(ch for ch in text if keep_in_corpus(ch) and not _is_jamo(ch))
     text = _WS_RE.sub(" ", text)
     text = _BLANK_RE.sub("\n\n", text)
     return text.strip()
